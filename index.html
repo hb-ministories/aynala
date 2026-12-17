@@ -5,6 +5,11 @@
 <title>Mi cuento</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   html, body { margin:0; height:100%; background:#111; overflow:hidden;
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
@@ -19,6 +24,16 @@
   #sonido { position:fixed; top:8px; right:8px; z-index:5; width:40px; height:40px; border:0; border-radius:50%;
     background:rgba(0,0,0,.45); color:#fff; font-size:20px; line-height:40px; padding:0; cursor:pointer; opacity:.75; }
   #sonido:active { opacity:1; }
+  #pantalla { display:none; position:fixed; top:8px; right:56px; z-index:5; width:40px; height:40px; border:0; border-radius:50%;
+    background:rgba(0,0,0,.45); color:#fff; font-size:20px; line-height:40px; padding:0; cursor:pointer; opacity:.75; }
+  #inicio { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; color:#fff; font-family:system-ui,sans-serif; cursor:pointer; padding:20px; box-sizing:border-box;
+    background:#111 center/cover no-repeat; }
+  #inicio::before { content:""; position:absolute; inset:0; background:rgba(0,0,0,.62); }
+  #inicio > * { position:relative; }
+  #inicio h1 { margin:0 0 14px; font-size:clamp(26px,6vw,48px); font-weight:600; letter-spacing:.5px; }
+  #inicio .boton { display:inline-block; padding:12px 28px; border:2px solid #fff; border-radius:30px; font-size:clamp(16px,3vw,22px); }
+  #inicio small { display:block; margin-top:16px; max-width:480px; color:#ccc; font-size:13px; line-height:1.4; }
   #girar { display:none; position:fixed; inset:0; background:#111; color:#eee; z-index:10;
     font:20px/1.4 system-ui,sans-serif; text-align:center; align-items:center; justify-content:center; padding:30px; }
   @media (orientation:portrait) and (max-width:700px) { #girar { display:flex; } }
@@ -27,7 +42,13 @@
 <body>
 <div id="escena"></div>
 <div id="contador"></div>
+<button id="pantalla" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
 <button id="sonido" aria-label="Música" title="Música">🔇</button>
+<div id="inicio">
+  <h1 id="tituloInicio"></h1>
+  <span class="boton">▶ Tocar para comenzar</span>
+  <small id="avisoInicio"></small>
+</div>
 <div id="girar">📱↻<br>Girá el celu para leer el cuento</div>
 
 <script src="page-flip.browser.js"></script>
@@ -37,6 +58,7 @@ const TOTAL = 12;                       // cantidad de hojas (jpg)
 const RUTA  = n => `paginas/${String(n).padStart(2,'0')}.jpg`;   // 01.jpg, 02.jpg, ...
 const RELACION = 16 / 9;                // proporción de las imágenes
 const MUSICA   = 'musica.mp3';          // tu mp3 (ponelo en la misma carpeta que index.html)
+const TITULO   = 'Tierra roja';          // título de la pantalla de inicio
 const VOLUMEN  = 0.5;                   // 0 = mudo, 1 = máximo
 /* ================================================================== */
 
@@ -103,6 +125,29 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') flip.flipPrev();
 });
 
+/* ---------- pantalla completa ---------- */
+const btnPantalla = document.getElementById('pantalla');
+const raiz = document.documentElement;
+const esTactil = window.matchMedia('(pointer: coarse)').matches;
+const fsPedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+const enFS = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (fsPedir) btnPantalla.style.display = 'block';   // en iPhone no existe: el botón no aparece
+
+function pedirPantallaCompleta() {
+  if (!fsPedir || enFS()) return;
+  try {
+    const r = fsPedir.call(raiz);
+    const girar = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
+    if (r && r.then) r.then(girar).catch(() => {}); else girar();
+  } catch (e) {}
+}
+btnPantalla.addEventListener('click', () => {
+  if (enFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else pedirPantallaCompleta();
+});
+document.addEventListener('fullscreenchange', () => setTimeout(construir, 300));
+document.addEventListener('webkitfullscreenchange', () => setTimeout(construir, 300));
+
 /* ---------- música de fondo ---------- */
 let pausadaPorUsuario = false;
 const audio = new Audio(MUSICA);
@@ -117,7 +162,8 @@ function sonar() { audio.play().then(actualizarBoton).catch(actualizarBoton); }
 
 // el navegador exige un toque del usuario: arranca con el primer toque en cualquier lado
 function primerToque(e) {
-  if (e.target === btnSonido) return;
+  if (e.target === btnSonido || e.target === btnPantalla) return;
+  if (esTactil) pedirPantallaCompleta();
   ['pointerup','touchend','click','keydown'].forEach(ev => document.removeEventListener(ev, primerToque, true));
   if (!pausadaPorUsuario) sonar();
 }
@@ -136,11 +182,25 @@ document.addEventListener('visibilitychange', () => {
 });
 actualizarBoton();
 
+/* ---------- pantalla de inicio: el primer toque activa pantalla completa + música ---------- */
+const inicio = document.getElementById('inicio');
+document.getElementById('tituloInicio').textContent = TITULO;
+inicio.style.backgroundImage = `url("${RUTA(1)}")`;
+document.title = TITULO;
+const aviso = document.getElementById('avisoInicio');
+if (esTactil) aviso.textContent = 'Mejor con el celu en horizontal 📱↻';
+if (esTactil && !fsPedir) aviso.textContent += ' · En iPhone: Compartir → "Agregar a pantalla de inicio" para verlo sin barras.';
+inicio.addEventListener('click', () => {
+  if (esTactil) pedirPantallaCompleta();
+  if (!pausadaPorUsuario) sonar();
+  inicio.style.display = 'none';
+  mostrarContador();
+});
+
 let t;
 window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(construir, 250); });
 window.addEventListener('orientationchange', () => { clearTimeout(t); t = setTimeout(construir, 400); });
 construir();
-mostrarContador();
 </script>
 </body>
 </html>
