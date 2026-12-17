@@ -29,7 +29,6 @@
   #inicio { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center;
     text-align:center; color:#fff; font-family:system-ui,sans-serif; cursor:pointer; padding:20px; box-sizing:border-box;
     background:#111 center/cover no-repeat; }
-  #inicio { transition:opacity .7s; }
   #inicio::before { content:""; position:absolute; inset:0; background:rgba(0,0,0,.62); }
   #inicio > * { position:relative; }
   #inicio h1 { margin:0 0 14px; font-size:clamp(26px,6vw,48px); font-weight:600; letter-spacing:.5px; }
@@ -191,28 +190,11 @@ document.title = TITULO;
 const aviso = document.getElementById('avisoInicio');
 if (esTactil) aviso.textContent = 'Mejor con el celu en horizontal 📱↻';
 if (esTactil && !fsPedir) aviso.textContent += ' · En iPhone: Compartir → "Agregar a pantalla de inicio" para verlo sin barras.';
-let abriendo = false;
-const ESPERA_CARTEL = 4500;   // ms que se queda la portada DESPUÉS de entrar a pantalla completa
-function revelarLibro() {
-  inicio.style.opacity = '0';
-  setTimeout(() => { inicio.style.display = 'none'; mostrarContador(); }, 700);
-}
 inicio.addEventListener('click', () => {
-  if (abriendo) return; abriendo = true;
-  const conCartel = esTactil && fsPedir;     // solo en celus que muestran el cartel de pantalla completa
   if (esTactil) pedirPantallaCompleta();
   if (!pausadaPorUsuario) sonar();
-  if (!conCartel) { revelarLibro(); return; }
-  inicio.querySelector('.boton').textContent = 'Abriendo…';
-  let listo = false;
-  const alEntrar = () => {
-    if (listo || !enFS()) return;
-    listo = true;
-    setTimeout(revelarLibro, ESPERA_CARTEL);   // el cartel de Android aparece justo ahora
-  };
-  document.addEventListener('fullscreenchange', alEntrar);
-  document.addEventListener('webkitfullscreenchange', alEntrar);
-  setTimeout(() => { if (!listo) { listo = true; revelarLibro(); } }, 9000);  // por si nunca entra
+  inicio.style.display = 'none';
+  mostrarContador();
 });
 
 let t;
