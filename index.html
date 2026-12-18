@@ -2,7 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Yanapalá</title>
+<title>Donación Hospital Garrahan</title>
+<meta name="description" content="Un proyecto familiar y de amigos: cajitas, cartas y dibujos para las niñas y niños del Hospital Garrahan.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Donación Hospital Garrahan">
+<meta property="og:description" content="Un proyecto familiar y de amigos: cajitas, cartas y dibujos para las niñas y niños del Hospital Garrahan.">
+<meta property="og:image" content="https://hb-ministories.github.io/aynala/portada.jpg">
+<meta property="og:url" content="https://hb-ministories.github.io/aynala/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11,24 +18,25 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  html, body { margin:0; height:100%; background:#111; overflow:hidden;
+  html, body { margin:0; height:100%; background:#111; overflow:hidden; touch-action:none; overscroll-behavior:none;
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
-  #escena { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
-  #libro { box-shadow:0 10px 40px rgba(0,0,0,.7); }
-  .pagina { background:#000; overflow:hidden; }
-  .pagina img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
+  #escena { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; touch-action:none; }
+  #libro { position:relative; overflow:hidden; background:#000; box-shadow:0 10px 40px rgba(0,0,0,.7); touch-action:none; }
+  #tira { display:flex; height:100%; will-change:transform; }
+  .pagina { flex:0 0 auto; height:100%; }
+  .pagina img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; -webkit-user-drag:none; }
   #contador { position:fixed; bottom:8px; left:50%; transform:translateX(-50%);
     color:#bbb; font:13px/1 system-ui,sans-serif; background:rgba(0,0,0,.45);
-    padding:5px 12px; border-radius:12px; opacity:0; transition:opacity .4s; pointer-events:none; }
+    padding:5px 12px; border-radius:12px; opacity:0; transition:opacity .4s; pointer-events:none; z-index:4; }
   #contador.ver { opacity:1; }
-  #sonido { position:fixed; top:8px; right:8px; z-index:5; width:40px; height:40px; border:0; border-radius:50%;
+  .redondo { position:fixed; top:8px; z-index:5; width:40px; height:40px; border:0; border-radius:50%;
     background:rgba(0,0,0,.45); color:#fff; font-size:20px; line-height:40px; padding:0; cursor:pointer; opacity:.75; }
-  #sonido:active { opacity:1; }
-  #pantalla { display:none; position:fixed; top:8px; right:56px; z-index:5; width:40px; height:40px; border:0; border-radius:50%;
-    background:rgba(0,0,0,.45); color:#fff; font-size:20px; line-height:40px; padding:0; cursor:pointer; opacity:.75; }
+  .redondo:active { opacity:1; }
+  #sonido { right:8px; }
+  #pantalla { display:none; right:56px; }
   #inicio { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center;
     text-align:center; color:#fff; font-family:system-ui,sans-serif; cursor:pointer; padding:20px; box-sizing:border-box;
-    background:#111 center/cover no-repeat; }
+    background:#111 center/cover no-repeat; transition:opacity .7s; }
   #inicio::before { content:""; position:absolute; inset:0; background:rgba(0,0,0,.62); }
   #inicio > * { position:relative; }
   #inicio h1 { margin:0 0 14px; font-size:clamp(26px,6vw,48px); font-weight:600; letter-spacing:.5px; }
@@ -40,10 +48,10 @@
 </style>
 </head>
 <body>
-<div id="escena"></div>
+<div id="escena"><div id="libro"><div id="tira"></div></div></div>
 <div id="contador"></div>
-<button id="pantalla" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
-<button id="sonido" aria-label="Música" title="Música">🔇</button>
+<button id="pantalla" class="redondo" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
+<button id="sonido" class="redondo" aria-label="Música" title="Música">🔇</button>
 <div id="inicio">
   <h1 id="tituloInicio"></h1>
   <span class="boton">▶ Tocar para comenzar</span>
@@ -51,79 +59,96 @@
 </div>
 <div id="girar">📱↻<br>Girá el celu para leer el cuento</div>
 
-<script src="page-flip.browser.js"></script>
 <script>
 /* ================= LO ÚNICO QUE TENÉS QUE EDITAR ================= */
-const TOTAL = 12;                       // cantidad de hojas (jpg)
-const RUTA  = n => `paginas/${String(n).padStart(2,'0')}.jpg`;   // 01.jpg, 02.jpg, ...
-const RELACION = 16 / 9;                // proporción de las imágenes
-const MUSICA   = 'musica.mp3';          // tu mp3 (ponelo en la misma carpeta que index.html)
-const TITULO   = 'Donación Hospital Garrahan';          // título de la pantalla de inicio
-const VOLUMEN  = 0.5;                   // 0 = mudo, 1 = máximo
+const TOTAL    = 12;                                  // cantidad de hojas (jpg)
+const RUTA     = n => `paginas/${String(n).padStart(2,'0')}.jpg`;   // 01.jpg, 02.jpg, ...
+const RELACION = 16 / 9;                              // proporción de las imágenes
+const TITULO   = 'Donación Hospital Garrahan';        // título de la pantalla de inicio
+const MUSICA   = 'musica.mp3';                        // tu mp3 (en la misma carpeta que index.html)
+const VOLUMEN  = 0.5;                                 // 0 = mudo, 1 = máximo
+const ESPERA_CARTEL = 4500;                           // ms de portada tras entrar a pantalla completa (cartel de Android)
 /* ================================================================== */
 
-const escena   = document.getElementById('escena');
+const libro = document.getElementById('libro'), tira = document.getElementById('tira');
 const contador = document.getElementById('contador');
-let flip = null, paginaActual = 0, timerContador;
+let w = 0, h = 0, idx = 0, timerContador;
+
+/* ---------- hojas ---------- */
+for (let i = 1; i <= TOTAL; i++) {
+  const d = document.createElement('div'); d.className = 'pagina';
+  const img = new Image(); img.src = RUTA(i); img.alt = 'Hoja ' + i; img.draggable = false; img.decoding = 'async';
+  d.appendChild(img); tira.appendChild(d);
+}
 
 function mostrarContador() {
-  contador.textContent = (paginaActual + 1) + ' / ' + TOTAL;
+  contador.textContent = (idx + 1) + ' / ' + TOTAL;
   contador.classList.add('ver');
   clearTimeout(timerContador);
   timerContador = setTimeout(() => contador.classList.remove('ver'), 1800);
 }
-
-function construir() {
-  if (flip) { try { flip.destroy(); } catch (e) {} flip = null; }
-  escena.innerHTML = '<div id="libro"></div>';
-  const libro = document.getElementById('libro');
-
-  // tamaño máximo 16:9 que entra en la pantalla
+function poner(animar, extra) {
+  tira.style.transition = animar ? 'transform .38s cubic-bezier(.22,.8,.3,1)' : 'none';
+  tira.style.transform = 'translate3d(' + (-idx * w + (extra || 0)) + 'px,0,0)';
+}
+function ir(n) {
+  idx = Math.max(0, Math.min(TOTAL - 1, n));
+  poner(true); mostrarContador();
+}
+function medir() {                       // acomoda el tamaño 16:9 a la pantalla, sin rearmar nada
   const vw = window.innerWidth, vh = window.innerHeight;
-  let w = vw, h = w / RELACION;
-  if (h > vh) { h = vh; w = h * RELACION; }
-  w = Math.floor(w); h = Math.floor(h);
-  libro.style.width = w + 'px';
-  libro.style.height = h + 'px';
-
-  for (let i = 1; i <= TOTAL; i++) {
-    const d = document.createElement('div');
-    d.className = 'pagina';
-    const img = document.createElement('img');
-    img.src = RUTA(i); img.alt = 'Hoja ' + i; img.draggable = false;
-    d.appendChild(img);
-    libro.appendChild(d);
-  }
-
-  flip = new St.PageFlip(libro, {
-    width: w, height: h, size: 'fixed',
-    usePortrait: true,          // una sola hoja a la vez
-    showCover: false,
-    flippingTime: 900,          // pase de hoja suave (ms)
-    maxShadowOpacity: 0.55,
-    drawShadow: true,
-    showPageCorners: true,
-    mobileScrollSupport: false,
-    swipeDistance: 25,
-    startPage: paginaActual
-  });
-  flip.loadFromHTML(libro.querySelectorAll('.pagina'));
-  flip.on('flip', e => { paginaActual = e.data; mostrarContador(); });
+  let ancho = vw, alto = ancho / RELACION;
+  if (alto > vh) { alto = vh; ancho = alto * RELACION; }
+  w = Math.floor(ancho); h = Math.floor(alto);
+  libro.style.width = w + 'px'; libro.style.height = h + 'px';
+  tira.style.width = (w * TOTAL) + 'px';
+  tira.querySelectorAll('.pagina').forEach(p => p.style.width = w + 'px');
+  poner(false);
 }
 
-// toque en los costados: izquierda = atrás, derecha = adelante
-escena.addEventListener('click', e => {
-  if (!flip || flip.getState() !== 'read') return;
-  const r = document.getElementById('libro').getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width;
-  if (x > 0.8) flip.flipNext(); else if (x < 0.2) flip.flipPrev();
-  else mostrarContador();
+/* ---------- deslizar con el dedo (o el mouse) ---------- */
+const escena = document.getElementById('escena');
+let arrastrando = false, ptr = null, x0 = 0, dx = 0, t0 = 0, movido = false;
+escena.addEventListener('pointerdown', e => {
+  if (arrastrando) return;
+  arrastrando = true; ptr = e.pointerId; x0 = e.clientX; dx = 0; t0 = performance.now(); movido = false;
+  try { escena.setPointerCapture(ptr); } catch (_) {}
+  tira.style.transition = 'none';
 });
+escena.addEventListener('pointermove', e => {
+  if (!arrastrando || e.pointerId !== ptr) return;
+  dx = e.clientX - x0;
+  if (Math.abs(dx) > 6) movido = true;
+  let extra = dx;                                          // en los extremos se resiste un poco
+  if ((idx === 0 && dx > 0) || (idx === TOTAL - 1 && dx < 0)) extra = dx * 0.3;
+  poner(false, extra);
+});
+function soltar(e) {
+  if (!arrastrando || e.pointerId !== ptr) return;
+  arrastrando = false;
+  const dt = Math.max(1, performance.now() - t0), v = dx / dt;       // velocidad px/ms
+  if (!movido && dt < 400) {                                         // toque: bordes pasan la hoja
+    poner(true);
+    const r = libro.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    if (x > 0.75) ir(idx + 1); else if (x < 0.25) ir(idx - 1); else mostrarContador();
+    return;
+  }
+  const lejos = w * 0.10;                                            // con 10 % del ancho alcanza
+  if (dx < -lejos || (v < -0.2 && dx < -24)) ir(idx + 1);            // o un golpecito rápido
+  else if (dx > lejos || (v > 0.2 && dx > 24)) ir(idx - 1);
+  else poner(true);
+}
+escena.addEventListener('pointerup', soltar);
+escena.addEventListener('pointercancel', soltar);
 document.addEventListener('keydown', e => {
-  if (!flip) return;
-  if (e.key === 'ArrowRight' || e.key === ' ') flip.flipNext();
-  if (e.key === 'ArrowLeft') flip.flipPrev();
+  if (e.key === 'ArrowRight' || e.key === ' ') ir(idx + 1);
+  if (e.key === 'ArrowLeft') ir(idx - 1);
 });
+
+let t;
+function reajustar() { clearTimeout(t); t = setTimeout(medir, 200); }
+window.addEventListener('resize', reajustar);
+window.addEventListener('orientationchange', reajustar);
 
 /* ---------- pantalla completa ---------- */
 const btnPantalla = document.getElementById('pantalla');
@@ -131,8 +156,7 @@ const raiz = document.documentElement;
 const esTactil = window.matchMedia('(pointer: coarse)').matches;
 const fsPedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
 const enFS = () => document.fullscreenElement || document.webkitFullscreenElement;
-if (fsPedir) btnPantalla.style.display = 'block';   // en iPhone no existe: el botón no aparece
-
+if (fsPedir) btnPantalla.style.display = 'block';
 function pedirPantallaCompleta() {
   if (!fsPedir || enFS()) return;
   try {
@@ -145,36 +169,21 @@ btnPantalla.addEventListener('click', () => {
   if (enFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else pedirPantallaCompleta();
 });
-document.addEventListener('fullscreenchange', () => setTimeout(construir, 300));
-document.addEventListener('webkitfullscreenchange', () => setTimeout(construir, 300));
+document.addEventListener('fullscreenchange', () => setTimeout(medir, 300));
+document.addEventListener('webkitfullscreenchange', () => setTimeout(medir, 300));
 
 /* ---------- música de fondo ---------- */
-let pausadaPorUsuario = false;
+let pausadaPorUsuario = false, estabaSonando = false;
 const audio = new Audio(MUSICA);
 audio.loop = true; audio.volume = VOLUMEN; audio.preload = 'auto';
-// refuerzo: si algún navegador ignora loop, vuelve a empezar al terminar
 audio.addEventListener('ended', () => { audio.currentTime = 0; if (!pausadaPorUsuario) audio.play().catch(() => {}); });
 const btnSonido = document.getElementById('sonido');
-let estabaSonando = false;
-
 function actualizarBoton() { btnSonido.textContent = audio.paused ? '🔇' : '🔊'; }
 function sonar() { audio.play().then(actualizarBoton).catch(actualizarBoton); }
-
-// el navegador exige un toque del usuario: arranca con el primer toque en cualquier lado
-function primerToque(e) {
-  if (e.target === btnSonido || e.target === btnPantalla) return;
-  if (esTactil) pedirPantallaCompleta();
-  ['pointerup','touchend','click','keydown'].forEach(ev => document.removeEventListener(ev, primerToque, true));
-  if (!pausadaPorUsuario) sonar();
-}
-['pointerup','touchend','click','keydown'].forEach(ev => document.addEventListener(ev, primerToque, true));
-
 btnSonido.addEventListener('click', () => {
-  ['pointerup','touchend','click','keydown'].forEach(ev => document.removeEventListener(ev, primerToque, true));
   if (audio.paused) { pausadaPorUsuario = false; sonar(); }
   else { pausadaPorUsuario = true; audio.pause(); actualizarBoton(); }
 });
-// si se cambia de pestaña o se apaga la pantalla, pausa; al volver, sigue
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { estabaSonando = !audio.paused; audio.pause(); }
   else if (estabaSonando && !pausadaPorUsuario) sonar();
@@ -189,18 +198,27 @@ inicio.style.backgroundImage = `url("${RUTA(1)}")`;
 document.title = TITULO;
 const aviso = document.getElementById('avisoInicio');
 if (esTactil) aviso.textContent = 'Mejor con el celu en horizontal 📱↻';
-if (esTactil && !fsPedir) aviso.textContent += ' · En iPhone: Compartir → "Agregar a pantalla de inicio" para verlo sin barras.';
+if (esTactil && !fsPedir) aviso.textContent += ' · Para ver sin barras en iPhone: tocá "aA" arriba y elegí "Ocultar barra de herramientas".';
+let abriendo = false;
+function revelarLibro() {
+  inicio.style.opacity = '0';
+  setTimeout(() => { inicio.style.display = 'none'; mostrarContador(); }, 700);
+}
 inicio.addEventListener('click', () => {
+  if (abriendo) return; abriendo = true;
+  const conCartel = esTactil && fsPedir;
   if (esTactil) pedirPantallaCompleta();
   if (!pausadaPorUsuario) sonar();
-  inicio.style.display = 'none';
-  mostrarContador();
+  if (!conCartel) { revelarLibro(); return; }
+  inicio.querySelector('.boton').textContent = 'Abriendo…';
+  let listo = false;
+  const alEntrar = () => { if (listo || !enFS()) return; listo = true; setTimeout(revelarLibro, ESPERA_CARTEL); };
+  document.addEventListener('fullscreenchange', alEntrar);
+  document.addEventListener('webkitfullscreenchange', alEntrar);
+  setTimeout(() => { if (!listo) { listo = true; revelarLibro(); } }, 9000);
 });
 
-let t;
-window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(construir, 250); });
-window.addEventListener('orientationchange', () => { clearTimeout(t); t = setTimeout(construir, 400); });
-construir();
+medir();
 </script>
 </body>
 </html>
